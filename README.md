@@ -145,6 +145,33 @@ We test all combinations of:
 | m8g.metal-24xl (Graviton 4)            |                  |              |              |
 | m8g.metal-48xl (Graviton 4)            |                  |              |              |
 
+## macOS Port (Experimental)
+
+A standalone macOS port using Apple's Hypervisor.framework is available for Apple Silicon Macs.
+
+### Current Status
+
+| Category | Status |
+|----------|--------|
+| Boot & Console | ✅ Complete (kernel, initramfs, interactive shell) |
+| Storage | ❌ Missing (no VirtIO block) |
+| Network | ❌ Missing (no VirtIO net) |
+| Multi-vCPU | ❌ Missing (single vCPU only) |
+| API Server | ❌ Missing (CLI only) |
+
+See **[src/firecracker-macos/README.md](src/firecracker-macos/README.md)** for:
+- Build and run instructions
+- Full feature comparison with Linux Firecracker
+- Roadmap to feature parity
+
+Quick start:
+```bash
+cargo build --package firecracker-macos
+codesign --sign - --force --entitlements=entitlements.plist build/cargo_target/debug/firecracker-macos
+./build/cargo_target/debug/firecracker-macos --kernel /path/to/vmlinux --initrd /path/to/initramfs.img --mem-size-mib 256
+# Press Ctrl+C three times to exit
+```
+
 ## Known issues and Limitations
 
 - The `pl031` RTC device on aarch64 does not support interrupts, so guest
