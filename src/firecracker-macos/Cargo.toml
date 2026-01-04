@@ -7,7 +7,7 @@ description = "Firecracker microVM for macOS (PoC)"
 
 [dependencies]
 vmm = { path = "../vmm" }
-vm-memory = { version = "0.17.1", features = ["backend-mmap", "backend-bitmap"] }
+vm-memory = { version = "0.18.0", features = ["backend-mmap", "backend-bitmap"] }
 vm-fdt = "0.3.0"
 linux-loader = "0.13.2"
 log = "0.4.22"
