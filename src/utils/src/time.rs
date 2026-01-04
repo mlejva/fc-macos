@@ -73,7 +73,10 @@ impl LocalTime {
             tm_yday: 0,
             tm_isdst: 0,
             tm_gmtoff: 0,
+            #[cfg(target_os = "linux")]
             tm_zone: std::ptr::null(),
+            #[cfg(target_os = "macos")]
+            tm_zone: std::ptr::null_mut(),
         };
 
         // SAFETY: Safe because the parameters are valid.
@@ -188,10 +191,12 @@ pub fn seconds_to_nanoseconds(value: i64) -> Option<i64> {
     value.checked_mul(i64::try_from(NANOS_PER_SECOND).unwrap())
 }
 
-/// Wrapper for timerfd
+/// Wrapper for timerfd (Linux-only)
+#[cfg(target_os = "linux")]
 #[derive(Debug)]
 pub struct TimerFd(File);
 
+#[cfg(target_os = "linux")]
 #[allow(clippy::new_without_default)]
 impl TimerFd {
     /// Creates new MONOTONIC and NONBLOCK timerfd
@@ -268,6 +273,7 @@ impl TimerFd {
     }
 }
 
+#[cfg(target_os = "linux")]
 impl AsRawFd for TimerFd {
     fn as_raw_fd(&self) -> RawFd {
         self.0.as_raw_fd()

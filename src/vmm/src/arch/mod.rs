@@ -12,17 +12,22 @@ use vm_memory::GuestAddress;
 #[cfg(target_arch = "aarch64")]
 pub mod aarch64;
 
-#[cfg(target_arch = "aarch64")]
+// Linux-specific exports
+#[cfg(all(target_arch = "aarch64", target_os = "linux"))]
 pub use aarch64::kvm::{Kvm, KvmArchError, OptionalCapabilities};
-#[cfg(target_arch = "aarch64")]
+#[cfg(all(target_arch = "aarch64", target_os = "linux"))]
 pub use aarch64::vcpu::*;
-#[cfg(target_arch = "aarch64")]
+#[cfg(all(target_arch = "aarch64", target_os = "linux"))]
 pub use aarch64::vm::{ArchVm, ArchVmError, VmState};
-#[cfg(target_arch = "aarch64")]
+#[cfg(all(target_arch = "aarch64", target_os = "linux"))]
 pub use aarch64::{
     ConfigurationError, arch_memory_regions, configure_system_for_boot, get_kernel_start,
     initrd_load_addr, layout::*, load_kernel,
 };
+
+// macOS-specific exports (layout and memory regions only)
+#[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+pub use aarch64::{ConfigurationError, arch_memory_regions, get_kernel_start, layout::*};
 
 /// Module for x86_64 related functionality.
 #[cfg(target_arch = "x86_64")]

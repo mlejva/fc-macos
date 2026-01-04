@@ -1,42 +1,63 @@
 // Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+#[cfg(target_os = "linux")]
 pub(crate) mod cache_info;
+#[cfg(target_os = "linux")]
 mod fdt;
 /// Module for the global interrupt controller configuration.
+#[cfg(target_os = "linux")]
 pub mod gic;
 /// Architecture specific KVM-related code
+#[cfg(target_os = "linux")]
 pub mod kvm;
 /// Layout for this aarch64 system.
 pub mod layout;
 /// Logic for configuring aarch64 registers.
+#[cfg(target_os = "linux")]
 pub mod regs;
 /// Architecture specific vCPU code
+#[cfg(target_os = "linux")]
 pub mod vcpu;
 /// Architecture specific VM state code
+#[cfg(target_os = "linux")]
 pub mod vm;
 
 use std::cmp::min;
+#[cfg(target_os = "linux")]
 use std::fmt::Debug;
 use std::fs::File;
 
 use linux_loader::loader::pe::PE as Loader;
-use linux_loader::loader::{Cmdline, KernelLoader};
-use vm_memory::{GuestMemoryError, GuestMemoryRegion};
+#[cfg(target_os = "linux")]
+use linux_loader::loader::Cmdline;
+use linux_loader::loader::KernelLoader;
+use vm_memory::GuestMemoryError;
+#[cfg(target_os = "linux")]
+use vm_memory::GuestMemoryRegion;
 
 use crate::arch::{BootProtocol, EntryPoint, arch_memory_regions_with_gap};
+#[cfg(target_os = "linux")]
 use crate::cpu_config::aarch64::{CpuConfiguration, CpuConfigurationError};
+#[cfg(target_os = "linux")]
 use crate::cpu_config::templates::CustomCpuTemplate;
+#[cfg(target_os = "linux")]
 use crate::initrd::InitrdConfig;
-use crate::utils::{align_up, u64_to_usize, usize_to_u64};
+use crate::utils::{u64_to_usize, usize_to_u64};
+#[cfg(target_os = "linux")]
+use crate::utils::align_up;
+#[cfg(target_os = "linux")]
 use crate::vmm_config::machine_config::MachineConfig;
-use crate::vstate::memory::{
-    Address, Bytes, GuestAddress, GuestMemory, GuestMemoryMmap, GuestRegionType,
-};
+use crate::vstate::memory::{GuestAddress, GuestMemory, GuestMemoryMmap};
+#[cfg(target_os = "linux")]
+use crate::vstate::memory::{Address, Bytes, GuestRegionType};
+#[cfg(target_os = "linux")]
 use crate::vstate::vcpu::KvmVcpuError;
+#[cfg(target_os = "linux")]
 use crate::{DeviceManager, Kvm, Vcpu, VcpuConfig, Vm, logger};
 
 /// Errors thrown while configuring aarch64 system.
+#[cfg(target_os = "linux")]
 #[derive(Debug, thiserror::Error, displaydoc::Display)]
 pub enum ConfigurationError {
     /// Failed to create a Flattened Device Tree for this aarch64 microVM: {0}
@@ -53,6 +74,18 @@ pub enum ConfigurationError {
     VcpuConfigure(#[from] KvmVcpuError),
 }
 
+/// Errors thrown while configuring aarch64 system (macOS).
+#[cfg(target_os = "macos")]
+#[derive(Debug, thiserror::Error, displaydoc::Display)]
+pub enum ConfigurationError {
+    /// Failed to write to guest memory.
+    MemoryError(#[from] GuestMemoryError),
+    /// Cannot copy kernel file fd
+    KernelFile,
+    /// Cannot load kernel due to invalid memory configuration or invalid kernel image: {0}
+    KernelLoader(#[from] linux_loader::loader::Error),
+}
+
 /// Returns a Vec of the valid memory addresses for aarch64.
 /// See [`layout`](layout) module for a drawing of the specific memory model for this platform.
 pub fn arch_memory_regions(size: usize) -> Vec<(GuestAddress, usize)> {
@@ -60,6 +93,7 @@ pub fn arch_memory_regions(size: usize) -> Vec<(GuestAddress, usize)> {
 
     let dram_size = min(size, layout::DRAM_MEM_MAX_SIZE);
 
+    #[cfg(target_os = "linux")]
     if dram_size != size {
         logger::warn!(
             "Requested memory size {} exceeds architectural maximum (1022GiB). Size has been \
@@ -83,7 +117,8 @@ pub fn arch_memory_regions(size: usize) -> Vec<(GuestAddress, usize)> {
     regions
 }
 
-/// Configures the system for booting Linux.
+/// Configures the system for booting Linux (KVM/Linux only).
+#[cfg(target_os = "linux")]
 #[allow(clippy::too_many_arguments)]
 pub fn configure_system_for_boot(
     kvm: &Kvm,
@@ -148,6 +183,7 @@ pub fn get_kernel_start() -> u64 {
 }
 
 /// Returns the memory address where the initrd could be loaded.
+#[cfg(target_os = "linux")]
 pub fn initrd_load_addr(guest_mem: &GuestMemoryMmap, initrd_size: usize) -> Option<u64> {
     let rounded_size = align_up(
         usize_to_u64(initrd_size),
@@ -160,6 +196,7 @@ pub fn initrd_load_addr(guest_mem: &GuestMemoryMmap, initrd_size: usize) -> Opti
 }
 
 // Auxiliary function to get the address where the device tree blob is loaded.
+#[cfg(target_os = "linux")]
 fn get_fdt_addr(mem: &GuestMemoryMmap) -> u64 {
     // Find the first (and only) DRAM region.
     let dram_region = mem
@@ -179,6 +216,7 @@ fn get_fdt_addr(mem: &GuestMemoryMmap) -> u64 {
 }
 
 /// Load linux kernel into guest memory.
+#[cfg(target_os = "linux")]
 pub fn load_kernel(
     kernel: &File,
     guest_memory: &GuestMemoryMmap,
@@ -202,7 +240,7 @@ pub fn load_kernel(
     })
 }
 
-#[cfg(kani)]
+#[cfg(all(kani, target_os = "linux"))]
 mod verification {
     use crate::arch::aarch64::layout::{
         DRAM_MEM_MAX_SIZE, DRAM_MEM_START, FIRST_ADDR_PAST_64BITS_MMIO, MMIO64_MEM_START,
@@ -268,7 +306,7 @@ mod verification {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
     use crate::arch::aarch64::layout::{

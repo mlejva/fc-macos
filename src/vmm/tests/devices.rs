@@ -1,6 +1,8 @@
 // Copyright 2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+// This test module uses Linux-only features (KVM, eventfd, etc.)
+#![cfg(target_os = "linux")]
 #![allow(
     clippy::cast_possible_truncation,
     clippy::tests_outside_test_module,

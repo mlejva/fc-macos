@@ -8,9 +8,28 @@
 //! Virtual Machine Monitor that leverages the Linux Kernel-based Virtual Machine (KVM),
 //! and other virtualization features to run a single lightweight micro-virtual
 //! machine (microVM).
+//!
+//! On macOS, this crate provides the Hypervisor.framework backend for virtualization.
 #![warn(missing_docs)]
 #![warn(clippy::undocumented_unsafe_blocks)]
 #![allow(clippy::blanket_clippy_restriction_lints)]
+
+/// Hypervisor abstraction layer for cross-platform virtualization.
+/// Supports KVM (Linux) and Hypervisor.framework (macOS).
+#[cfg(target_os = "macos")]
+pub mod hypervisor;
+
+// macOS HVF exports - simplified for PoC
+#[cfg(target_os = "macos")]
+pub use crate::hypervisor::hvf::{HvfGic, HvfVcpu, HvfVm};
+#[cfg(target_os = "macos")]
+pub use crate::hypervisor::{
+    Aarch64Reg, Aarch64SysReg, HypervisorError, MemoryPermissions, VcpuExit, VcpuTrait, VmTrait,
+};
+
+// Everything below is Linux-only for now
+#[cfg(target_os = "linux")]
+mod linux_vmm {
 
 /// Implements platform specific functionality.
 /// Supported platforms: x86_64 and aarch64.
@@ -134,23 +153,23 @@ use vmm_sys_util::terminal::Terminal;
 use vstate::kvm::Kvm;
 use vstate::vcpu::{self, StartThreadedError, VcpuSendEventError};
 
-use crate::cpu_config::templates::CpuConfiguration;
-use crate::devices::virtio::balloon::device::{HintingStatus, StartHintingCmd};
-use crate::devices::virtio::balloon::{
+use crate::linux_vmm::cpu_config::templates::CpuConfiguration;
+use crate::linux_vmm::devices::virtio::balloon::device::{HintingStatus, StartHintingCmd};
+use crate::linux_vmm::devices::virtio::balloon::{
     BALLOON_DEV_ID, Balloon, BalloonConfig, BalloonError, BalloonStats,
 };
-use crate::devices::virtio::block::BlockError;
-use crate::devices::virtio::block::device::Block;
-use crate::devices::virtio::mem::{VIRTIO_MEM_DEV_ID, VirtioMem, VirtioMemError, VirtioMemStatus};
-use crate::devices::virtio::net::Net;
-use crate::logger::{METRICS, MetricsError, error, info, warn};
-use crate::persist::{MicrovmState, MicrovmStateError, VmInfo};
-use crate::rate_limiter::BucketUpdate;
-use crate::vmm_config::instance_info::{InstanceInfo, VmState};
-use crate::vstate::memory::{GuestMemory, GuestMemoryMmap, GuestMemoryRegion};
-use crate::vstate::vcpu::VcpuState;
-pub use crate::vstate::vcpu::{Vcpu, VcpuConfig, VcpuEvent, VcpuHandle, VcpuResponse};
-pub use crate::vstate::vm::Vm;
+use crate::linux_vmm::devices::virtio::block::BlockError;
+use crate::linux_vmm::devices::virtio::block::device::Block;
+use crate::linux_vmm::devices::virtio::mem::{VIRTIO_MEM_DEV_ID, VirtioMem, VirtioMemError, VirtioMemStatus};
+use crate::linux_vmm::devices::virtio::net::Net;
+use crate::linux_vmm::logger::{METRICS, MetricsError, error, info, warn};
+use crate::linux_vmm::persist::{MicrovmState, MicrovmStateError, VmInfo};
+use crate::linux_vmm::rate_limiter::BucketUpdate;
+use crate::linux_vmm::vmm_config::instance_info::{InstanceInfo, VmState};
+use crate::linux_vmm::vstate::memory::{GuestMemory, GuestMemoryMmap, GuestMemoryRegion};
+use crate::linux_vmm::vstate::vcpu::VcpuState;
+pub use crate::linux_vmm::vstate::vcpu::{Vcpu, VcpuConfig, VcpuEvent, VcpuHandle, VcpuResponse};
+pub use crate::linux_vmm::vstate::vm::Vm;
 
 /// Shorthand type for the EventManager flavour used by Firecracker.
 pub type EventManager = BaseEventManager<Arc<Mutex<dyn MutEventSubscriber>>>;
@@ -795,3 +814,9 @@ impl MutEventSubscriber for Vmm {
         }
     }
 }
+
+} // end of linux_vmm module
+
+// Re-export everything from linux_vmm for Linux
+#[cfg(target_os = "linux")]
+pub use linux_vmm::*;
