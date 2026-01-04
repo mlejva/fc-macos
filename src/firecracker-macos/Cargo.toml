@@ -1,0 +1,24 @@
+[package]
+name = "firecracker-macos"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Firecracker microVM for macOS (PoC)"
+
+[dependencies]
+vmm = { path = "../vmm" }
+vm-memory = { version = "0.17.1", features = ["backend-mmap", "backend-bitmap"] }
+vm-fdt = "0.3.0"
+linux-loader = "0.13.2"
+log = "0.4.22"
+env_logger = "0.11"
+clap = { version = "4.5", features = ["derive"] }
+libc = "0.2.178"
+ctrlc = "3.4"
+
+[[bin]]
+name = "firecracker-macos"
+path = "src/main.rs"
+
+[lints]
+workspace = true

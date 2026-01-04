@@ -1,0 +1,24 @@
+#!/bin/sh
+# Mount essential filesystems
+mount -t proc none /proc 2>/dev/null
+mount -t sysfs none /sys 2>/dev/null
+mount -t devtmpfs none /dev 2>/dev/null || {
+    mkdir -p /dev
+    mknod -m 666 /dev/null c 1 3
+    mknod -m 666 /dev/zero c 1 5
+    mknod -m 666 /dev/tty c 5 0
+    mknod -m 666 /dev/console c 5 1
+}
+
+# Show welcome message
+echo ""
+echo "=========================================="
+echo "  Firecracker macOS - Linux microVM"
+echo "=========================================="
+echo ""
+echo "Welcome to Alpine Linux!"
+echo "Type 'poweroff' to shutdown."
+echo ""
+
+# Start shell
+exec /bin/sh
